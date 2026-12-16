@@ -1,0 +1,35 @@
+# mac-stress
+
+Working title. An open source stability test for Macs, written in Swift and inspired by [OCCT](https://www.ocbase.com/).
+
+Two tests so far:
+
+- **cpu**: every core repeats a calculation whose exact result is known. Any wrong result is reported.
+- **memory**: free memory is filled with known values, then read back and compared. Each bit is checked as a 0 and as a 1.
+
+Meanwhile it shows the chip temperature and whether the Mac is slowing down.
+
+```
+swift build -c release
+.build/release/mac-stress cpu 10m
+.build/release/mac-stress memory 10m
+```
+
+Run the cpu test first: a faulty processor can also make the memory test fail.
+
+Needs macOS 15 or later and Xcode. No admin password. So far tested on one Mac, an M3 Pro.
+
+To see what a failure looks like, add `--inject-error`: it corrupts a single bit on purpose.
+
+## Reading the result
+
+- **errors**: anything above 0 means a false result came back.
+- **memory tested**: the first line says how much. The test takes half of what macOS can free without pushing your apps to the disk, so it never covers everything. Close your apps, or restart the Mac, to cover more.
+- **speed**: compared with the first 5 seconds. A lasting drop usually means the Mac slows down to cool itself. Other running apps also change it, and the test tells you when they took more than 10% of the processor.
+- **temperature**: hottest processor core sensor. Apple does not document these sensors, so a macOS update or another chip can change them. The test then shows "no sensor" and still works.
+
+## Tests
+
+```
+swift test -c release -Xswiftc -enable-testing
+```

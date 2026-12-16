@@ -1,0 +1,40 @@
+# mac-stress (nom provisoire)
+
+Outil open source pour tester la stabilité d'un Mac, inspiré d'OCCT (https://www.ocbase.com/).
+
+## Constats du 16/12/2026
+
+- OCCT existe pour Windows et Linux. Aucune page lue ne mentionne macOS.
+- OCCT est gratuit pour un usage personnel, avec des tests limités à une heure.
+- Ses tests : processeur, mémoire, carte graphique, mémoire vidéo, disque, alimentation, et combinés. Il signale les erreurs de calcul, en plus de faire chauffer.
+- Recherche rapide : aucun équivalent open source complet trouvé pour les Mac Apple Silicon.
+- Machine de développement : MacBook M3 Pro, 18 Go, macOS 27.2.1, Xcode 27.3.
+
+## Pourquoi (Oumar, 16/12/2026)
+
+- Le craft : faire notre propre version avec soin, à partir de notre vécu et de nos inspirations. Que d'autres outils existent n'est pas une raison de ne pas le faire. On respecte leur travail.
+- Apprendre en construisant tout nous-mêmes.
+- Open source, pour la communauté.
+- Le résultat peut devenir très différent d'OCCT. Rien n'est figé.
+
+## Décidé
+
+- Mac d'abord, tout en Swift.
+- Plus tard, si l'envie est là : d'autres systèmes, avec peut-être une base commune en Rust et les parties Mac en Swift.
+- Première brique : test du processeur dans le terminal (charge, erreurs de calcul, température, ralentissements). Fait.
+- Deuxième brique : test de la mémoire. Fait. Ensuite carte graphique, puis app avec fenêtre.
+
+## À décider
+
+- Le nom.
+- La licence.
+
+## Ce qu'on a appris
+
+- **Le compilateur triche (16/12/2026).** Si un calcul donne toujours le même résultat, il le fait une seule fois et saute les répétitions : le processeur ne travaille pas. On l'en empêche en relisant une valeur en mémoire à chaque tour.
+- **Le code « évident » était 70 fois trop lent.** Le type Swift prévu pour calculer sur 32 nombres à la fois était traduit en calculs un par un. Une boucle simple est bien mieux traduite.
+- **Comparer le résultat final ne suffit pas.** Une erreur d'un seul bit disparaissait dans 29 % des cas, effacée par l'arrondi. On additionne donc toutes les valeurs intermédiaires pour en garder la trace.
+- **Le premier capteur trouvé n'était pas le bon.** Il affichait 59 °C quand mactop lisait 92 °C au même moment. Les capteurs placés sur les cœurs se lisent via le SMC, la petite puce qui gère chaleur et énergie.
+- **La mémoire testée peut ne pas être de la mémoire.** macOS compresse ou envoie sur le disque ce qui ne sert pas. On verrouille donc la zone testée (`mlock`). Elle doit aussi dépasser de loin les caches, les petites mémoires rapides du processeur, sinon on ne relit que les caches.
+- **Un bit bloqué ne se voit qu'une fois sur deux.** S'il est coincé à 1 et qu'on y écrit 1, tout semble bon. On écrit donc chaque motif puis son exact inverse.
+- **Les autres programmes faussent la vitesse.** Sur un Mac occupé, le test n'a eu que 25 % du processeur et la vitesse affichée sautait de 85 % à 470 %. L'outil le signale maintenant.
