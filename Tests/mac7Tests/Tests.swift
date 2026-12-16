@@ -90,3 +90,20 @@ import Testing
         #expect((1..<130).contains(celsius))
     }
 }
+
+@Test func sessionReportsTheInjectedError() throws {
+    let session = try Session(#require(Options(["cpu", "2", "--inject-error"])))
+    var samples: [Sample] = []
+    let report = session.run { samples.append($0) }
+    #expect(samples.map(\.second) == [1, 2])
+    #expect(samples.last?.errors == 1)
+    #expect(samples.allSatisfy { $0.speed == nil })
+    #expect(!report.passed)
+}
+
+@Test func stoppingEndsTheSessionEarly() throws {
+    let session = try Session(#require(Options(["cpu", "1h"])))
+    let clock = ContinuousClock()
+    let time = clock.measure { _ = session.run { _ in session.stop() } }
+    #expect(time < .seconds(3))
+}
