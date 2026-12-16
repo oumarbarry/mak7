@@ -6,7 +6,7 @@ struct Options: Equatable {
     var injectError = false
 
     static let usage = """
-        Usage: mac-stress [cpu|memory] [duration] [--inject-error]
+        Usage: mac7 [cpu|memory] [duration] [--inject-error]
 
           cpu             Check calculations on every core (default)
           memory          Fill free memory with known values and read them back

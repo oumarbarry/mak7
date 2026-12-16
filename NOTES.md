@@ -1,4 +1,4 @@
-# mac-stress (nom provisoire)
+# Mac 7
 
 Outil open source pour tester la stabilité d'un Mac, inspiré d'OCCT (https://www.ocbase.com/).
 
@@ -19,6 +19,7 @@ Outil open source pour tester la stabilité d'un Mac, inspiré d'OCCT (https://w
 
 ## Décidé
 
+- Le nom : Mac 7, jeu de mots avec Mach 7 (sept fois la vitesse du son). La commande s'appelle `mac7`.
 - Mac d'abord, tout en Swift.
 - Plus tard, si l'envie est là : d'autres systèmes, avec peut-être une base commune en Rust et les parties Mac en Swift.
 - Première brique : test du processeur dans le terminal (charge, erreurs de calcul, température, ralentissements). Fait.
@@ -26,7 +27,6 @@ Outil open source pour tester la stabilité d'un Mac, inspiré d'OCCT (https://w
 
 ## À décider
 
-- Le nom.
 - La licence.
 
 ## Ce qu'on a appris

@@ -1,6 +1,6 @@
-# mac-stress
+# Mac 7
 
-Working title. An open source stability test for Macs, written in Swift and inspired by [OCCT](https://www.ocbase.com/).
+As in Mach 7, seven times the speed of sound. An open source stability test for Macs, written in Swift and inspired by [OCCT](https://www.ocbase.com/).
 
 Two tests so far:
 
@@ -11,8 +11,8 @@ Meanwhile it shows the chip temperature and whether the Mac is slowing down.
 
 ```
 swift build -c release
-.build/release/mac-stress cpu 10m
-.build/release/mac-stress memory 10m
+.build/release/mac7 cpu 10m
+.build/release/mac7 memory 10m
 ```
 
 Run the cpu test first: a faulty processor can also make the memory test fail.

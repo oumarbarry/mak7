@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "mac-stress",
+    name: "mac7",
     platforms: [.macOS(.v15)],
     targets: [
-        .executableTarget(name: "mac-stress"),
-        .testTarget(name: "mac-stressTests", dependencies: ["mac-stress"]),
+        .executableTarget(name: "mac7"),
+        .testTarget(name: "mac7Tests", dependencies: ["mac7"]),
     ]
 )

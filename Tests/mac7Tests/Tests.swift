@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import mac_stress
+@testable import mac7
 
 @Test func rightCalculationMatches() {
     #expect(Kernel.run() == Kernel.expected)
