@@ -1,7 +1,7 @@
 import Foundation
 import IOKit
 
-/// Reads processor core temperatures from the SMC, the small controller that manages power,
+/// Reads chip temperatures from the SMC, the small controller that manages power,
 /// fans and heat in every Mac.
 ///
 /// Apple does not document it: the message layout below is the one the open
@@ -14,12 +14,16 @@ final class Sensors {
     private var connection: io_connect_t = 0
     private var keys: [String] = []
 
-    init() {
+    /// Not documented either, but these are the keys that climb under load.
+    /// Tp: performance cores, Te: efficiency cores, Tg: graphics cores.
+    static let cpu = ["Tp", "Te"], gpu = ["Tg"]
+
+    init(_ prefixes: [String]) {
         let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("AppleSMC"))
         guard service != 0 else { return }
         defer { IOObjectRelease(service) }
         guard IOServiceOpen(service, mach_task_self_, 0, &connection) == KERN_SUCCESS else { return }
-        keys = temperatureKeys()
+        keys = temperatureKeys(prefixes)
     }
 
     deinit { if connection != 0 { IOServiceClose(connection) } }
@@ -35,16 +39,14 @@ final class Sensors {
 
     var hottest: Double? { temperatures().map(\.celsius).max() }
 
-    private func temperatureKeys() -> [String] {
+    private func temperatureKeys(_ prefixes: [String]) -> [String] {
         guard let reply = call(.read, key: Self.code("#KEY"), size: 4) else { return [] }
         let count = UInt32(bigEndian: Self.get(reply, Offset.bytes))
         return (0..<count).compactMap { index in
             guard let found = call(.keyAtIndex, index: index) else { return nil }
             let code: UInt32 = Self.get(found, Offset.key)
             let name = Self.name(code)
-            // Tp: performance cores, Te: efficiency cores. Not documented either,
-            // but these are the keys that climb when the processor is loaded.
-            guard name.hasPrefix("Tp") || name.hasPrefix("Te"), let info = call(.keyInfo, key: code),
+            guard prefixes.contains(where: name.hasPrefix), let info = call(.keyInfo, key: code),
                   Self.get(info, Offset.type) == Self.code("flt ") else { return nil }
             return name
         }

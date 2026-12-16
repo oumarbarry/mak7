@@ -38,6 +38,18 @@ import Testing
     #expect(test.checked >= memory.bytes * 2)
 }
 
+/// The graphics chip and the processor agree to the last bit, and one flipped
+/// bit among a million results is seen.
+@Test func gpuErrorIsCountedOnce() throws {
+    let gpu = try #require(GPU())
+    #expect(gpu.run(slot: 0) == 0)
+    let test = StressTest()
+    test.startGPU(gpu, injectError: true)
+    test.stop()
+    #expect(test.errorCount == 1)
+    #expect(gpu.failure == nil)
+}
+
 /// Every word is covered, whatever the number of threads.
 @Test func everyCorruptedWordIsFound() throws {
     let memory = try #require(Memory(bytes: 16 << 20))
@@ -68,13 +80,13 @@ import Testing
     #expect(Options(["1h"])?.seconds == 3600)
     #expect(Options(["5m"])?.target == .cpu)
     #expect(Options(["memory", "5m"])?.target == .memory)
+    #expect(Options(["gpu"])?.target == .gpu)
     for wrong in ["0", "-5", "m", "", "10x", "9223372036854775807h"] { #expect(Options([wrong]) == nil) }
 }
 
 /// Passes with no sensor at all: not every Mac exposes these.
 @Test func temperaturesArePlausible() {
-    for (key, celsius) in Sensors().temperatures() {
-        #expect(key.hasPrefix("Tp") || key.hasPrefix("Te"))
+    for (_, celsius) in Sensors(Sensors.cpu + Sensors.gpu).temperatures() {
         #expect((1..<130).contains(celsius))
     }
 }

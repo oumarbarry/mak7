@@ -9,28 +9,38 @@ func runTest(_ options: Options) -> Int32 {
     interrupt.setEventHandler { interrupted.store(true, ordering: .relaxed) }
     interrupt.resume()
 
-    let sensors = Sensors()
+    let sensors = Sensors(options.target == .gpu ? Sensors.gpu : Sensors.cpu)
     let threads = ProcessInfo.processInfo.activeProcessorCount
     let live = isatty(STDOUT_FILENO) == 1
     setvbuf(stdout, nil, _IONBF, 0)
 
     let test = StressTest()
-    var memory: Memory?
-    if options.target == .memory {
+    let what: String
+    var memory: Memory?, gpu: GPU?
+    switch options.target {
+    case .cpu:
+        what = "\(threads) cores"
+    case .gpu:
+        gpu = GPU()
+        guard let gpu else { fail("No usable graphics chip found.") }
+        what = "the graphics of the \(gpu.name)"
+    case .memory:
         let size = Memory.safeSize()
         guard size >= Memory.minimumBytes else {
             fail("Only \(gigabytes(size)) can be tested safely, too little to be useful. Close some apps and try again.")
         }
         memory = Memory(bytes: size)
         guard memory != nil else { fail("macOS refused to set \(gigabytes(size)) of memory aside.") }
+        what = "\(gigabytes(size)) of \(gigabytes(Int(ProcessInfo.processInfo.physicalMemory))) of memory"
     }
-    let what = memory.map { "\(gigabytes($0.bytes)) of \(gigabytes(Int(ProcessInfo.processInfo.physicalMemory))) of memory" } ?? "\(threads) cores"
     print("Testing \(what) for \(options.seconds)s. Press Ctrl-C to stop early.")
 
     let clock = ContinuousClock()
     let start = clock.now
     if let memory {
         test.startMemory(memory, threads: threads, injectError: options.injectError)
+    } else if let gpu {
+        test.startGPU(gpu, injectError: options.injectError)
     } else {
         test.startCPU(threads: threads, injectError: options.injectError)
     }
@@ -67,11 +77,12 @@ func runTest(_ options: Options) -> Int32 {
     } else {
         print("\nCalculations checked: \(test.checked), wrong: \(errors)")
     }
-    print("Hottest core: \(celsius(hottest))")
+    if let failure = gpu?.failure { print("macOS reported: \(failure)") }
+    print("Hottest \(gpu == nil ? "core" : "graphics sensor"): \(celsius(hottest))")
     if speeds.count >= referenceSeconds * 2 {
         print("Speed at the end: \(percent(average(speeds.suffix(referenceSeconds)), of: average(speeds.prefix(referenceSeconds)))) of the first \(referenceSeconds) seconds")
     }
-    if share < 0.9 {
+    if gpu == nil && share < 0.9 {
         print("Note: other apps were busy, this test only got \(percent(share, of: 1)) of the processor. Ignore the speed.")
     }
     print(errors == 0 ? "PASS: no error found." : "FAIL: this Mac returned wrong results.")

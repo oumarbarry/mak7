@@ -23,7 +23,8 @@ Outil open source pour tester la stabilité d'un Mac, inspiré d'OCCT (https://w
 - Mac d'abord, tout en Swift.
 - Plus tard, si l'envie est là : d'autres systèmes, avec peut-être une base commune en Rust et les parties Mac en Swift.
 - Première brique : test du processeur dans le terminal (charge, erreurs de calcul, température, ralentissements). Fait.
-- Deuxième brique : test de la mémoire. Fait. Ensuite carte graphique, puis app avec fenêtre.
+- Deuxième brique : test de la mémoire. Fait.
+- Troisième brique : test de la carte graphique, partie calcul. Fait. Ensuite app avec fenêtre.
 
 ## À décider
 
@@ -38,3 +39,6 @@ Outil open source pour tester la stabilité d'un Mac, inspiré d'OCCT (https://w
 - **La mémoire testée peut ne pas être de la mémoire.** macOS compresse ou envoie sur le disque ce qui ne sert pas. On verrouille donc la zone testée (`mlock`). Elle doit aussi dépasser de loin les caches, les petites mémoires rapides du processeur, sinon on ne relit que les caches.
 - **Un bit bloqué ne se voit qu'une fois sur deux.** S'il est coincé à 1 et qu'on y écrit 1, tout semble bon. On écrit donc chaque motif puis son exact inverse.
 - **Les autres programmes faussent la vitesse.** Sur un Mac occupé, le test n'a eu que 25 % du processeur et la vitesse affichée sautait de 85 % à 470 %. L'outil le signale maintenant.
+- **La carte graphique arrange les calculs à sa façon.** Pour aller plus vite, Metal (l'outil d'Apple pour programmer la carte graphique) peut changer l'ordre des calculs, donc les derniers chiffres. En mode strict, elle donne exactement les mêmes résultats que le processeur, au bit près.
+- **Pas de test de mémoire vidéo à part.** Sur une puce Apple, la carte graphique et le processeur partagent la même mémoire : le test mémoire couvre les deux.
+- **Il faut garder la carte graphique occupée.** Si elle attend le processeur entre deux calculs, elle se repose. On garde donc trois lots de calculs en attente. Mesuré : 100 % d'activité à 1380 MHz, environ 17 W.

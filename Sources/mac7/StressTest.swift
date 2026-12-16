@@ -1,14 +1,14 @@
 import Foundation
 import Synchronization
 
-/// Keeps every core busy with the same work until stopped, and counts errors.
+/// Repeats the same work on several threads until stopped, and counts errors.
 final class StressTest: Sendable {
     private let done = Atomic<Int>(0)
     private let errors = Atomic<Int>(0)
     private let stopping = Atomic<Bool>(false)
     private let running = DispatchGroup()
 
-    /// Work checked so far: calculations, or bytes of memory.
+    /// Work checked so far: calculations, graphics results, or bytes of memory.
     var checked: Int { done.load(ordering: .relaxed) }
     var errorCount: Int { errors.load(ordering: .relaxed) }
 
@@ -45,6 +45,13 @@ final class StressTest: Sendable {
         start(threads: threads) { [self] thread, round in
             let corrupt = injectError && thread == 0 && round == 0
             record(checked: 1, errors: Kernel.run(corruptLane: corrupt ? 7 : nil) == Kernel.expected ? 0 : 1)
+        }
+    }
+
+    /// The threads only hand out work and compare results: the graphics chip calculates.
+    func startGPU(_ gpu: GPU, injectError: Bool = false) {
+        start(threads: GPU.slots) { [self] slot, round in
+            record(checked: GPU.resultsPerBatch, errors: gpu.run(slot: slot, corrupt: injectError && slot == 0 && round == 0))
         }
     }
 

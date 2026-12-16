@@ -2,10 +2,11 @@
 
 As in Mach 7, seven times the speed of sound. An open source stability test for Macs, written in Swift and inspired by [OCCT](https://www.ocbase.com/).
 
-Two tests so far:
+Three tests so far:
 
 - **cpu**: every core repeats a calculation whose exact result is known. Any wrong result is reported.
 - **memory**: free memory is filled with known values, then read back and compared. Each bit is checked as a 0 and as a 1.
+- **gpu**: the graphics chip repeats calculations that the processor has already done. Every result must match to the last bit. It covers the calculating part of the chip, not yet the drawing part (textures, 3D).
 
 Meanwhile it shows the chip temperature and whether the Mac is slowing down.
 
@@ -13,9 +14,10 @@ Meanwhile it shows the chip temperature and whether the Mac is slowing down.
 swift build -c release
 .build/release/mac7 cpu 10m
 .build/release/mac7 memory 10m
+.build/release/mac7 gpu 10m
 ```
 
-Run the cpu test first: a faulty processor can also make the memory test fail.
+Run the cpu test first: a faulty processor can also make the other two fail. The screen may feel slow during the gpu test.
 
 Needs macOS 15 or later and Xcode. No admin password. So far tested on one Mac, an M3 Pro.
 
@@ -25,8 +27,8 @@ To see what a failure looks like, add `--inject-error`: it corrupts a single bit
 
 - **errors**: anything above 0 means a false result came back.
 - **memory tested**: the first line says how much. The test takes half of what macOS can free without pushing your apps to the disk, so it never covers everything. Close your apps, or restart the Mac, to cover more.
-- **speed**: compared with the first 5 seconds. A lasting drop usually means the Mac slows down to cool itself. Other running apps also change it, and the test tells you when they took more than 10% of the processor.
-- **temperature**: hottest processor core sensor. Apple does not document these sensors, so a macOS update or another chip can change them. The test then shows "no sensor" and still works.
+- **speed**: compared with the first 5 seconds. A lasting drop usually means the Mac slows down to cool itself. Other running apps also change it, and the cpu and memory tests tell you when they took more than 10% of the processor.
+- **temperature**: hottest sensor on the processor cores, or on the graphics cores for the gpu test. Apple does not document these sensors, so a macOS update or another chip can change them. The test then shows "no sensor" and still works.
 
 ## Tests
 

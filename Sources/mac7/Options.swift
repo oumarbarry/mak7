@@ -1,15 +1,16 @@
 struct Options: Equatable {
-    enum Target: String { case cpu, memory }
+    enum Target: String { case cpu, memory, gpu }
 
     var target = Target.cpu
     var seconds = 60
     var injectError = false
 
     static let usage = """
-        Usage: mac7 [cpu|memory] [duration] [--inject-error]
+        Usage: mac7 [cpu|memory|gpu] [duration] [--inject-error]
 
           cpu             Check calculations on every core (default)
           memory          Fill free memory with known values and read them back
+          gpu             Check calculations on the graphics chip
           duration        90, 90s, 10m or 1h (default: 60s)
           --inject-error  Corrupt one bit on purpose, to see an error being caught
           --help          Show this text
