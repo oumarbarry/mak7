@@ -13,6 +13,8 @@ struct Sample: Sendable, Equatable {
 
 struct Report: Sendable {
     let passed: Bool
+    /// False when the test was stopped before the end.
+    let completed: Bool
     let details: [String]
 }
 
@@ -98,7 +100,9 @@ final class Session: Sendable {
 
     private func report(_ test: StressTest, speeds: [Double], hottest: Double?, processorShare: Double) -> Report {
         let errors = test.errorCount
+        let completed = speeds.count == options.seconds
         var details: [String] = []
+        if !completed { details.append("Stopped after \(speeds.count)s of \(options.seconds)s.") }
         if let memory {
             details.append("Memory read back: \(gigabytes(test.checked)), \(test.checked / memory.bytes) times over. Wrong values: \(errors)")
             if let bits = memory.firstWrongBits { details.append("Wrong bits in the first one: 0x\(String(bits, radix: 16))") }
@@ -115,7 +119,7 @@ final class Session: Sendable {
         if gpu == nil && processorShare < 0.9 {
             details.append("Note: other apps were busy, this test only got \(percent(processorShare)) of the processor. Ignore the speed.")
         }
-        return Report(passed: errors == 0, details: details)
+        return Report(passed: errors == 0, completed: completed, details: details)
     }
 }
 

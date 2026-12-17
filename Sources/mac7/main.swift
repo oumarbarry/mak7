@@ -19,7 +19,7 @@ func runInTerminal(_ options: Options) -> Int32 {
     }
     if live { print() }
     print("\n" + report.details.joined(separator: "\n"))
-    print(report.passed ? "PASS: no error found." : "FAIL: this Mac returned wrong results.")
+    print(report.passed ? (report.completed ? "PASS: no error found." : "STOPPED: no error so far.") : "FAIL: this Mac returned wrong results.")
     return report.passed ? 0 : 1
 }
 
@@ -36,6 +36,19 @@ if arguments.isEmpty && Bundle.main.bundlePath.hasSuffix(".app") {
 }
 if arguments.contains("--help") {
     print(Options.usage)
+    exit(0)
+}
+if arguments.first == "skill" {
+    do {
+        switch arguments.dropFirst() {
+        case []: print(AgentSkill.guide())
+        case ["install"]: try AgentSkill.install().forEach { print("Installed \($0)") }
+        case ["remove"]:
+            try AgentSkill.remove()
+            print("Removed.")
+        default: fail(Options.usage)
+        }
+    } catch { fail(error.localizedDescription) }
     exit(0)
 }
 guard let options = Options(arguments) else { fail(Options.usage) }

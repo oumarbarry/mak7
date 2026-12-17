@@ -1,0 +1,112 @@
+import Foundation
+
+/// Lets AI assistants run the tests when someone asks for one in plain words.
+///
+/// The installed file is only a pointer to `mac7 skill`, which prints the real
+/// guide. So the guide always matches the installed version.
+enum AgentSkill {
+    struct NotOurs: LocalizedError {
+        let path: String
+        var errorDescription: String? { "Another skill already exists at \(path). Mac 7 left it alone." }
+    }
+
+    static let home = FileManager.default.homeDirectoryForCurrentUser
+    static var program: String { Bundle.main.executablePath ?? CommandLine.arguments[0] }
+
+    private static let marker = "<!-- Installed by Mac 7. Remove it with \"mac7 skill remove\". -->"
+
+    /// `.agents` is the folder many assistants share. Claude only reads its own.
+    private static func folders(_ home: URL) -> [URL] {
+        var parents = [home.appending(path: ".agents")]
+        let claude = home.appending(path: ".claude")
+        if FileManager.default.fileExists(atPath: claude.path) { parents.append(claude) }
+        return parents.map { $0.appending(path: "skills/mac7") }
+    }
+
+    private static func isOurs(_ folder: URL) -> Bool {
+        (try? String(contentsOf: folder.appending(path: "SKILL.md"), encoding: .utf8))?.contains(marker) ?? false
+    }
+
+    static func isInstalled(in home: URL = home) -> Bool { folders(home).contains(where: isOurs) }
+
+    /// Returns the files written. Writes none if one of the places is taken.
+    @discardableResult
+    static func install(in home: URL = home, program: String = program) throws -> [String] {
+        let folders = folders(home)
+        for folder in folders where FileManager.default.fileExists(atPath: folder.path) && !isOurs(folder) {
+            throw NotOurs(path: folder.path)
+        }
+        return try folders.map { folder in
+            let file = folder.appending(path: "SKILL.md")
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try stub(program).write(to: file, atomically: true, encoding: .utf8)
+            return file.path
+        }
+    }
+
+    static func remove(in home: URL = home) throws {
+        for folder in folders(home) where isOurs(folder) {
+            try FileManager.default.removeItem(at: folder.appending(path: "SKILL.md"))
+            // Fails, on purpose, when someone added their own files next to ours.
+            rmdir(folder.path)
+        }
+    }
+
+    private static func quoted(_ path: String) -> String { "'" + path.replacing("'", with: "'\\''") + "'" }
+
+    private static func stub(_ program: String) -> String {
+        """
+        ---
+        name: mac7
+        description: Run a stress or stability test on this Mac with Mac 7, for the processor, memory or graphics chip. Use when someone asks to stress test their Mac, see how it handles load or heat, check whether it slows down, or find out if its hardware is faulty.
+        ---
+        \(marker)
+
+        Run this and follow the guide it prints. It matches the installed version.
+
+        ```bash
+        \(quoted(program)) skill
+        ```
+
+        If the file is missing, the app was moved: ask the person to open Mac 7 once, which updates this path.
+
+        """
+    }
+
+    static func guide(program: String = program) -> String {
+        let mac7 = quoted(program)
+        return """
+            # Mac 7
+
+            Loads one part of this Mac with work whose exact result is known, and counts wrong results.
+
+            ## Run a test
+
+            ```bash
+            \(mac7) cpu 60 | tail -8
+            \(mac7) memory 60 | tail -8
+            \(mac7) gpu 60 | tail -8
+            ```
+
+            - Durations: 90, 10m or 1h. Use 60 for a first look, 10m for a real answer.
+            - For anything above 90 seconds, run it in the background with its output in a file, then read the file. There is one line per second.
+            - One test at a time. Two at once spoil each other's results.
+            - If they did not say which part, run cpu, then memory, then gpu.
+            - Before starting, say how long it will take, and that the Mac will get hot and may feel slow.
+            - To stop early, send the process an interrupt (kill -INT).
+
+            ## Read the result
+
+            The last line is the verdict: PASS, FAIL, or STOPPED when it was interrupted.
+
+            - **wrong** above 0: the Mac returned false results. This is serious. Repeat the test to confirm. Run cpu too, since a faulty processor also makes the other tests fail.
+            - **Speed at the end**: a drop means the Mac slowed down, usually to cool itself. Some slowdown is normal, above all without a fan.
+            - **Hottest core**: the hottest single sensor. Values around 110°C under full load were seen on a healthy M3 Pro. Other tools often show an average, which is lower.
+            - **Note: other apps were busy**: the speed means nothing. Suggest closing apps and trying again.
+            - The memory test covers only part of the memory, stated on the first line.
+
+            PASS means no error appeared during that time. It does not prove the Mac is faultless, so do not say that it does.
+
+            """
+    }
+}

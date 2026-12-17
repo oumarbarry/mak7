@@ -5,12 +5,43 @@ struct Mac7App: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        Window("Mac 7", id: "main") { ContentView() }
+        Window("Mac 7", id: "main") { ContentView(assistants: delegate.assistants) }
             .defaultSize(width: 760, height: 620)
+            .commands {
+                CommandGroup(after: .appSettings) {
+                    Button(delegate.assistants.isInstalled ? "Stop AI Assistants from Using Mac 7" : "Let AI Assistants Use Mac 7…") { delegate.assistants.toggle() }
+                }
+            }
     }
 }
 
+/// Whether AI assistants know how to use Mac 7, and the message after a change.
+@MainActor @Observable
+final class AssistantLink {
+    private(set) var isInstalled = AgentSkill.isInstalled()
+    var message: String?
+
+    /// The app may have moved since the last time: the skill holds its path.
+    init() { if isInstalled { _ = try? AgentSkill.install() } }
+
+    func toggle() {
+        do {
+            if isInstalled {
+                try AgentSkill.remove()
+                message = "They can no longer run Mac 7."
+            } else {
+                try AgentSkill.install()
+                message = "In a new conversation with Claude Code, or another assistant that can run commands on this Mac, ask for example: “Stress test my Mac for 10 minutes and tell me how it copes.”"
+            }
+        } catch { message = error.localizedDescription }
+        isInstalled = AgentSkill.isInstalled()
+    }
+}
+
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    let assistants = AssistantLink()
+
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool { true }
 }
 
@@ -45,6 +76,8 @@ final class TestModel {
     var seconds = 600 { didSet { if seconds != oldValue { clear() } } }
     private(set) var phase = Phase.idle
     private(set) var samples: [Sample] = []
+
+    var canStop: Bool { if case .running = phase { true } else { false } }
 
     var isBusy: Bool {
         switch phase {
@@ -86,6 +119,7 @@ final class TestModel {
 
 struct ContentView: View {
     @State var model = TestModel()
+    let assistants: AssistantLink
     /// The second under the pointer, shared by both charts.
     @State private var hovered: Int?
 
@@ -98,7 +132,11 @@ struct ContentView: View {
                   hovered: $hovered, value: \.speed, label: percent)
         }
         .padding(24)
-        .frame(minWidth: 620, minHeight: 520)
+        // Narrower, the toolbar hides the Start button.
+        .frame(minWidth: 720, minHeight: 520)
+        .alert("AI assistants", isPresented: Binding { assistants.message != nil } set: { _ in assistants.message = nil }) {
+            Button("OK") {}
+        } message: { Text(assistants.message ?? "") }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("Test", selection: $model.target) {
@@ -117,7 +155,7 @@ struct ContentView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 if model.isBusy {
-                    Button("Stop", action: model.stop).keyboardShortcut(".")
+                    Button("Stop", action: model.stop).keyboardShortcut(".").disabled(!model.canStop)
                 } else {
                     Button("Start", action: model.start).keyboardShortcut("r").buttonStyle(.borderedProminent)
                 }
@@ -128,7 +166,12 @@ struct ContentView: View {
     @ViewBuilder private var status: some View {
         switch model.phase {
         case .idle:
-            Status(headline: "Ready", details: [model.target.explanation])
+            VStack(alignment: .leading, spacing: 12) {
+                Status(headline: "Ready", details: [model.target.explanation])
+                if !assistants.isInstalled {
+                    Button("Let AI assistants run the tests for you…", action: assistants.toggle).buttonStyle(.link)
+                }
+            }
         case .preparing:
             Status(headline: "Getting ready", details: [model.target.explanation])
         case .running(let session):
@@ -137,8 +180,14 @@ struct ContentView: View {
             Status(headline: errors == 0 ? "No error so far" : errorCount(errors), symbol: errors == 0 ? nil : .failed,
                    details: ["Testing \(session.subject). \(left.formatted(.time(pattern: .minuteSecond))) left."])
         case .finished(let report):
-            Status(headline: report.passed ? "No error found" : "This Mac returned wrong results",
-                   symbol: report.passed ? .passed : .failed, details: report.details)
+            if !report.passed {
+                Status(headline: "This Mac returned wrong results", symbol: .failed, details: report.details)
+            } else if report.completed {
+                Status(headline: "No error found", symbol: .passed, details: report.details)
+            } else {
+                // No green check: a short run proves little.
+                Status(headline: "Stopped, no error so far", details: report.details)
+            }
         case .refused(let reason):
             Status(headline: "The test could not start", details: [reason])
         }
@@ -207,6 +256,7 @@ private struct Trace: View {
                 if hovered != nil, let shown { Text("at \(clock(shown.second))").foregroundStyle(.secondary) }
                 Text(shown?[keyPath: value].map(label) ?? "–")
                     .font(.system(size: 28, weight: .medium))
+                    .foregroundStyle(shown?[keyPath: value] == nil ? .tertiary : .primary)
             }
             .monospacedDigit()
             chart
@@ -232,7 +282,7 @@ private struct Trace: View {
         .chartXScale(domain: 0...seconds)
         .chartYScale(domain: range)
         .chartXAxis {
-            AxisMarks(values: Array(stride(from: 0, through: seconds, by: seconds / 6))) { mark in
+            AxisMarks(values: Array(stride(from: 0, through: seconds, by: seconds == 600 ? 120 : seconds / 6))) { mark in
                 AxisGridLine()
                 // The last label would not fit to the right of its line.
                 let isLast = mark.as(Int.self) == seconds

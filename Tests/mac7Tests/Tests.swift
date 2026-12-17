@@ -98,12 +98,47 @@ import Testing
     #expect(samples.map(\.second) == [1, 2])
     #expect(samples.last?.errors == 1)
     #expect(samples.allSatisfy { $0.speed == nil })
-    #expect(!report.passed)
+    #expect(!report.passed && report.completed)
 }
 
 @Test func stoppingEndsTheSessionEarly() throws {
     let session = try Session(#require(Options(["cpu", "1h"])))
     let clock = ContinuousClock()
-    let time = clock.measure { _ = session.run { _ in session.stop() } }
+    var report: Report?
+    let time = clock.measure { report = session.run { _ in session.stop() } }
+    #expect(report?.passed == true && report?.completed == false)
     #expect(time < .seconds(3))
+}
+
+/// `.agents` is always written, `.claude` only for people who use Claude.
+@Test(arguments: [false, true]) func skillInstallsAndLeavesNothingBehind(usesClaude: Bool) throws {
+    let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: home) }
+    if usesClaude { try FileManager.default.createDirectory(at: home.appending(path: ".claude"), withIntermediateDirectories: true) }
+
+    let files = try AgentSkill.install(in: home, program: "/Apps/Oumar's/Mac 7.app/mac7")
+    #expect(files.count == (usesClaude ? 2 : 1))
+    for file in files {
+        let text = try String(contentsOfFile: file, encoding: .utf8)
+        #expect(text.hasPrefix("---\nname: mac7\n"))
+        #expect(text.contains("'/Apps/Oumar'\\''s/Mac 7.app/mac7' skill"))
+    }
+    try AgentSkill.install(in: home, program: "/new/place")
+    #expect(try String(contentsOfFile: files[0], encoding: .utf8).contains("'/new/place' skill"))
+
+    try AgentSkill.remove(in: home)
+    #expect(!AgentSkill.isInstalled(in: home))
+    for file in files { #expect(!FileManager.default.fileExists(atPath: (file as NSString).deletingLastPathComponent)) }
+}
+
+@Test func someoneElsesSkillIsLeftAlone() throws {
+    let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: home) }
+    let file = home.appending(path: ".claude/skills/mac7/SKILL.md")
+    try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+    try "mine".write(to: file, atomically: true, encoding: .utf8)
+    #expect(throws: AgentSkill.NotOurs.self) { try AgentSkill.install(in: home) }
+    #expect(!FileManager.default.fileExists(atPath: home.appending(path: ".agents").path))
+    try AgentSkill.remove(in: home)
+    #expect(try String(contentsOf: file, encoding: .utf8) == "mine")
 }

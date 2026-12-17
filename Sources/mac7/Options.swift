@@ -7,6 +7,7 @@ struct Options: Equatable {
 
     static let usage = """
         Usage: mac7 [cpu|memory|gpu] [duration] [--inject-error]
+               mac7 skill [install|remove]
 
           cpu             Check calculations on every core (default)
           memory          Fill free memory with known values and read them back
@@ -14,6 +15,10 @@ struct Options: Equatable {
           duration        90, 90s, 10m or 1h (default: 60s)
           --inject-error  Corrupt one bit on purpose, to see an error being caught
           --help          Show this text
+
+          skill           Print the guide that tells AI assistants how to use Mac 7
+          skill install   Let your AI assistants run the tests when you ask
+          skill remove    Undo that
 
         Exit code: 0 when no error was found, 1 when there was one, 2 when the test
         could not start.
