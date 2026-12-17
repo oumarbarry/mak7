@@ -24,7 +24,10 @@ Outil open source pour tester la stabilité d'un Mac, inspiré d'OCCT (https://w
 - Plus tard, si l'envie est là : d'autres systèmes, avec peut-être une base commune en Rust et les parties Mac en Swift.
 - Première brique : test du processeur dans le terminal (charge, erreurs de calcul, température, ralentissements). Fait.
 - Deuxième brique : test de la mémoire. Fait.
-- Troisième brique : test de la carte graphique, partie calcul. Fait. Ensuite app avec fenêtre.
+- Troisième brique : test de la carte graphique, partie calcul. Fait.
+- Quatrième brique : app avec fenêtre. Première version faite. Il lui manque une icône.
+- Un seul programme pour le terminal et la fenêtre. Ouvert comme app, il montre la fenêtre.
+- La couleur est réservée au verdict : vert si tout va bien, rouge dès la première erreur. Le reste est neutre.
 
 ## À décider
 

@@ -8,7 +8,18 @@ Three tests so far:
 - **memory**: free memory is filled with known values, then read back and compared. Each bit is checked as a 0 and as a 1.
 - **gpu**: the graphics chip repeats calculations that the processor has already done. Every result must match to the last bit. It covers the calculating part of the chip, not yet the drawing part (textures, 3D).
 
-Meanwhile it shows the chip temperature and whether the Mac is slowing down.
+Meanwhile Mac 7 shows the chip temperature and whether the Mac is slowing down.
+
+## The app
+
+```
+./build-app.sh
+open "build/Mac 7.app"
+```
+
+Pick a test and a duration, then press Start. Both charts are as long as the whole test.
+
+## In the terminal
 
 ```
 swift build -c release

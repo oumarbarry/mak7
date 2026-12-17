@@ -19,6 +19,8 @@ struct Options: Equatable {
         could not start.
         """
 
+    init() {}
+
     /// Nil when the arguments make no sense.
     init?(_ arguments: [String]) {
         for argument in arguments {
