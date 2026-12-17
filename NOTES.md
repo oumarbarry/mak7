@@ -27,6 +27,8 @@ Outil open source pour tester la stabilité d'un Mac, inspiré d'OCCT (https://w
 - Troisième brique : test de la carte graphique, partie calcul. Fait.
 - Quatrième brique : app avec fenêtre. Première version faite. Il lui manque une icône.
 - Un seul programme pour le terminal et la fenêtre. Ouvert comme app, il montre la fenêtre.
+- Pilotable par les assistants IA, pas seulement Claude. Comme Rex : un petit fichier (une skill) qui renvoie vers la commande `mac7 skill`, dont le guide suit toujours la version installée.
+- Plus tard peut-être : un serveur MCP (une prise standard entre une IA et un outil), pour les apps de discussion qui ne peuvent pas lancer de commande.
 - La couleur est réservée au verdict : vert si tout va bien, rouge dès la première erreur. Le reste est neutre.
 
 ## À décider

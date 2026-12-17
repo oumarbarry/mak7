@@ -34,6 +34,12 @@ Needs macOS 15 or later and Xcode. No admin password. So far tested on one Mac, 
 
 To see what a failure looks like, add `--inject-error`: it corrupts a single bit on purpose.
 
+## With an AI assistant
+
+In the app, choose "Let AI Assistants Use Mac 7…" in the Mac 7 menu, or run `mac7 skill install`. Then ask in plain words: "Stress test my Mac for 10 minutes and tell me how it copes."
+
+This writes a small skill file in `~/.agents/skills`, a folder shared by several assistants (Gemini CLI, OpenCode and GitHub Copilot document it), and in `~/.claude/skills` if you use Claude. The assistant must be able to run commands on your Mac. `mac7 skill remove` undoes it.
+
 ## Reading the result
 
 - **errors**: anything above 0 means a false result came back.

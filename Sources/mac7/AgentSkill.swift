@@ -83,13 +83,14 @@ enum AgentSkill {
             ## Run a test
 
             ```bash
-            \(mac7) cpu 60 | tail -8
-            \(mac7) memory 60 | tail -8
-            \(mac7) gpu 60 | tail -8
+            \(mac7) cpu 60 | grep -v errors
+            \(mac7) memory 60 | grep -v errors
+            \(mac7) gpu 60 | grep -v errors
             ```
 
-            - Durations: 90, 10m or 1h. Use 60 for a first look, 10m for a real answer.
-            - For anything above 90 seconds, run it in the background with its output in a file, then read the file. There is one line per second.
+            - `grep -v errors` hides the line printed every second. The first line says what is tested.
+            - Duration: any number of seconds, or 10m, 1h. Do what the person asks. If they gave none, use 60 for a first look and 10m for a real answer. Below 10 seconds there is no speed result.
+            - For anything above 90 seconds, run it in the background with its output in a file, then read the file. Follow the progress there.
             - One test at a time. Two at once spoil each other's results.
             - If they did not say which part, run cpu, then memory, then gpu.
             - Before starting, say how long it will take, and that the Mac will get hot and may feel slow.
@@ -101,8 +102,8 @@ enum AgentSkill {
 
             - **wrong** above 0: the Mac returned false results. This is serious. Repeat the test to confirm. Run cpu too, since a faulty processor also makes the other tests fail.
             - **Speed at the end**: a drop means the Mac slowed down, usually to cool itself. Some slowdown is normal, above all without a fan.
-            - **Hottest core**: the hottest single sensor. Values around 110°C under full load were seen on a healthy M3 Pro. Other tools often show an average, which is lower.
-            - **Note: other apps were busy**: the speed means nothing. Suggest closing apps and trying again.
+            - **Hottest core**: the hottest single sensor. Up to about 115°C under full load was seen on a healthy M3 Pro, so heat alone is not a fault: macOS slows the chip down to protect it. Other tools often show an average, which is lower.
+            - **Note: other apps were busy**: leave the speed out of your answer, or say it could not be measured. The other results still count. Suggest closing heavy apps, which Activity Monitor lists, and trying again.
             - The memory test covers only part of the memory, stated on the first line.
 
             PASS means no error appeared during that time. It does not prove the Mac is faultless, so do not say that it does.
