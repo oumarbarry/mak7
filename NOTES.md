@@ -29,6 +29,7 @@ Outil open source pour tester la stabilité d'un Mac, inspiré d'OCCT (https://w
 - Un seul programme pour le terminal et la fenêtre. Ouvert comme app, il montre la fenêtre.
 - Pilotable par les assistants IA, pas seulement Claude. Comme Rex : un petit fichier (une skill) qui renvoie vers la commande `mac7 skill`, dont le guide suit toujours la version installée.
 - Plus tard peut-être, seulement si le besoin se confirme : un serveur MCP (une prise standard entre une IA et un outil), pour les apps de discussion qui ne peuvent pas lancer de commande.
+- L'icône est un vrai test : un 7 en plastique transparent, tenu au pied et poussé vers le bas à gauche. Les couleurs montrent où ça force, comme en photoélasticité (une technique d'ingénieur : lumière polarisée à travers une pièce transparente). Tout est calculé par `icon/icon.swift`.
 - La couleur est réservée au verdict : vert si tout va bien, rouge dès la première erreur. Le reste est neutre.
 
 ## À décider
