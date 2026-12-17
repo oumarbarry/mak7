@@ -146,11 +146,16 @@ struct ContentView: View {
                 .disabled(model.isBusy)
             }
             ToolbarItem {
-                Picker("Duration", selection: $model.seconds) {
-                    Text("1 minute").tag(60)
-                    Text("10 minutes").tag(600)
-                    Text("1 hour").tag(3600)
+                // We write the button text ourselves: with a plain Picker it was
+                // once seen empty on first launch. Never reproduced since.
+                Menu(durationName(model.seconds)) {
+                    Picker("Duration", selection: $model.seconds) {
+                        ForEach([60, 600, 3600], id: \.self) { Text(durationName($0)) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
                 }
+                .accessibilityLabel("Duration, \(durationName(model.seconds))")
                 .disabled(model.isBusy)
             }
             ToolbarItem(placement: .primaryAction) {
@@ -191,6 +196,10 @@ struct ContentView: View {
         case .refused(let reason):
             Status(headline: "The test could not start", details: [reason])
         }
+    }
+
+    private func durationName(_ seconds: Int) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .wide).locale(Locale(identifier: "en_US")))
     }
 
     private func errorCount(_ errors: Int) -> String { errors == 1 ? "1 error" : "\(errors.formatted()) errors" }
