@@ -185,13 +185,16 @@ struct ContentView: View {
             Status(headline: errors == 0 ? "No error so far" : errorCount(errors), symbol: errors == 0 ? nil : .failed,
                    details: ["Testing \(session.subject). \(left.formatted(.time(pattern: .minuteSecond))) left."])
         case .finished(let report):
-            if !report.passed {
-                Status(headline: "This Mac returned wrong results", symbol: .failed, details: report.details)
-            } else if report.completed {
-                Status(headline: "No error found", symbol: .passed, details: report.details)
-            } else {
-                // No green check: a short run proves little.
-                Status(headline: "Stopped, no error so far", details: report.details)
+            VStack(alignment: .leading, spacing: 12) {
+                if !report.passed {
+                    Status(headline: "This Mac returned wrong results", symbol: .failed, details: report.details)
+                } else if report.completed {
+                    Status(headline: "No error found", symbol: .passed, details: report.details)
+                } else {
+                    // No green check: a short run proves little.
+                    Status(headline: "Stopped, no error so far", details: report.details)
+                }
+                ReportActions(report: report)
             }
         case .refused(let reason):
             Status(headline: "The test could not start", details: [reason])
@@ -203,6 +206,29 @@ struct ContentView: View {
     }
 
     private func errorCount(_ errors: Int) -> String { errors == 1 ? "1 error" : "\(errors.formatted()) errors" }
+}
+
+/// The full report as text, for someone who was not there.
+private struct ReportActions: View {
+    let report: Report
+    @State private var copied = false
+    @State private var saving = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button(copied ? "Copied" : "Copy Report") {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(report.text, forType: .string)
+                copied = true
+                Task { try? await Task.sleep(for: .seconds(2)); copied = false }
+            }
+            .keyboardShortcut("c", modifiers: [.command, .shift])
+            Button("Export Report…") { saving = true }
+                .keyboardShortcut("e")
+        }
+        .fileExporter(isPresented: $saving, item: report.text, contentTypes: [.plainText],
+                      defaultFilename: "Mak 7 report \(Date().formatted(.iso8601.year().month().day())).txt") { _ in }
+    }
 }
 
 /// The verdict. Color is kept for it: the rest of the window stays neutral.

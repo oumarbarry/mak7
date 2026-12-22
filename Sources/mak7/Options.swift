@@ -1,6 +1,8 @@
 struct Options: Equatable {
     enum Target: String { case cpu, memory, gpu }
 
+    static let version = "0.1"
+
     var target = Target.cpu
     var seconds = 60
     var injectError = false

@@ -18,8 +18,8 @@ func runInTerminal(_ options: Options) -> Int32 {
         print(live ? "\r\u{1B}[K" + line : line, terminator: live ? "" : "\n")
     }
     if live { print() }
-    print("\n" + report.details.joined(separator: "\n"))
-    print(report.passed ? (report.completed ? "PASS: no error found." : "STOPPED: no error so far.") : "FAIL: this Mac returned wrong results.")
+    print("\n" + report.text)
+    print(report.verdict)
     return report.passed ? 0 : 1
 }
 

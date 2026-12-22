@@ -1,6 +1,6 @@
 # Mak 7
 
-As in Mach 7, seven times the speed of sound. An open source stability test for Macs, written in Swift and inspired by [OCCT](https://www.ocbase.com/).
+Mak for Maki, 7 for Mach 7, seven times the speed of sound. An open source stability test for Macs, written in Swift and inspired by [OCCT](https://www.ocbase.com/).
 
 Three tests so far:
 
@@ -18,6 +18,8 @@ open "build/Mak 7.app"
 ```
 
 Pick a test and a duration, then press Start. Both charts are as long as the whole test.
+
+At the end, Copy Report or Export Report gives the full result as text: the verdict and what it means, the Mac and macOS version, the results, and a table minute by minute. The terminal prints the same report.
 
 ## In the terminal
 

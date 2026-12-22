@@ -98,7 +98,7 @@ enum AgentSkill {
 
             ## Read the result
 
-            The last line is the verdict: PASS, FAIL, or STOPPED when it was interrupted.
+            At the end comes a full report: the verdict and what it means, the Mac, the macOS version, the results, then a table minute by minute. The last line repeats the verdict: PASS, FAIL, or STOPPED when it was interrupted. If the person wants to keep or send the result, give them the report as it is.
 
             - **wrong** above 0: the Mac returned false results. This is serious. Repeat the test to confirm. Run cpu too, since a faulty processor also makes the other tests fail.
             - **Speed at the end**: a drop means the Mac slowed down, usually to cool itself. Some slowdown is normal, above all without a fan.

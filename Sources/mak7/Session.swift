@@ -11,13 +11,6 @@ struct Sample: Sendable, Equatable {
     let errors: Int
 }
 
-struct Report: Sendable {
-    let passed: Bool
-    /// False when the test was stopped before the end.
-    let completed: Bool
-    let details: [String]
-}
-
 /// One complete test, from start to verdict. The terminal and the window both use it.
 final class Session: Sendable {
     struct CannotStart: Error { let reason: String }
@@ -75,7 +68,8 @@ final class Session: Sendable {
             test.startCPU(threads: threads, injectError: options.injectError)
         }
 
-        var speeds: [Double] = []
+        var speeds: [Double] = [], samples: [Sample] = []
+        let started = Date()
         var hottest: Double?
         var last = (time: start, checked: 0)
         for second in 1...options.seconds {
@@ -91,14 +85,16 @@ final class Session: Sendable {
             let celsius = sensors.hottest
             hottest = [hottest, celsius].compactMap { $0 }.max()
             let speed = speeds.count > Self.referenceSeconds ? speeds.last! / average(speeds.prefix(Self.referenceSeconds)) : nil
-            onSample(Sample(second: second, celsius: celsius, speed: speed, errors: test.errorCount))
+            let sample = Sample(second: second, celsius: celsius, speed: speed, errors: test.errorCount)
+            samples.append(sample)
+            onSample(sample)
         }
         test.stop()
         let share = (processorSeconds() - processorStart) / ((clock.now - start) / .seconds(1) * Double(threads))
-        return report(test, speeds: speeds, hottest: hottest, processorShare: share)
+        return report(test, speeds: speeds, samples: samples, started: started, hottest: hottest, processorShare: share)
     }
 
-    private func report(_ test: StressTest, speeds: [Double], hottest: Double?, processorShare: Double) -> Report {
+    private func report(_ test: StressTest, speeds: [Double], samples: [Sample], started: Date, hottest: Double?, processorShare: Double) -> Report {
         let errors = test.errorCount
         let completed = speeds.count == options.seconds
         var details: [String] = []
@@ -119,7 +115,8 @@ final class Session: Sendable {
         if gpu == nil && processorShare < 0.9 {
             details.append("Note: other apps were busy, this test only got \(percent(processorShare)) of the processor. Ignore the speed.")
         }
-        return Report(passed: errors == 0, completed: completed, details: details)
+        return Report(options: options, subject: subject, started: started, samples: samples, details: details,
+                      hottestName: gpu == nil ? "processor core" : "graphics")
     }
 }
 
