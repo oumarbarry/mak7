@@ -2,11 +2,12 @@
 
 Mak for Maki, 7 for Mach 7, seven times the speed of sound. An open source stability test for Macs, written in Swift and inspired by [OCCT](https://www.ocbase.com/).
 
-Three tests so far:
+Four tests so far:
 
 - **cpu**: every core repeats a calculation whose exact result is known. Any wrong result is reported.
 - **memory**: free memory is filled with known values, then read back and compared. Each bit is checked as a 0 and as a 1.
 - **gpu**: the graphics chip repeats calculations that the processor has already done. Every result must match to the last bit. It covers the calculating part of the chip, not yet the drawing part (textures, 3D).
+- **power**: the cpu and gpu tests at once. The most heat and power the Mac can draw, which is when a weak Mac, charger or battery gives up.
 
 Meanwhile Mak 7 shows the chip temperature and whether the Mac is slowing down.
 
@@ -28,6 +29,7 @@ swift build -c release
 .build/release/mak7 cpu 10m
 .build/release/mak7 memory 10m
 .build/release/mak7 gpu 10m
+.build/release/mak7 power 10m
 ```
 
 Run the cpu test first: a faulty processor can also make the other two fail. The screen may feel slow during the gpu test.

@@ -27,16 +27,21 @@ final class Session: Sendable {
     private let stopRequested = Atomic<Bool>(false)
 
     /// Slow for the memory and graphics tests: call it away from the main thread.
+    /// Slow for the memory and graphics tests: call it away from the main thread.
     init(_ options: Options) throws(CannotStart) {
         self.options = options
         var memory: Memory?, gpu: GPU?
+        if options.target == .gpu || options.target == .power {
+            gpu = GPU()
+            guard gpu != nil else { throw CannotStart(reason: "No usable graphics chip found.") }
+        }
         switch options.target {
         case .cpu:
             subject = "\(threads) cores"
         case .gpu:
-            gpu = GPU()
-            guard let gpu else { throw CannotStart(reason: "No usable graphics chip found.") }
-            subject = "the graphics of the \(gpu.name)"
+            subject = "the graphics of the \(gpu!.name)"
+        case .power:
+            subject = "\(threads) cores and the graphics of the \(gpu!.name), together"
         case .memory:
             let size = Memory.safeSize()
             guard size >= Memory.minimumBytes else {
@@ -52,26 +57,43 @@ final class Session: Sendable {
 
     func stop() { stopRequested.store(true, ordering: .relaxed) }
 
+    /// One part under load, with the work it did each second.
+    private final class Part {
+        let test = StressTest()
+        var rates: [Double] = []
+        var lastChecked = 0
+        /// Compared with its own first seconds. Nil until those are known.
+        var speed: Double? { rates.count > Session.referenceSeconds ? rates.last! / average(rates.prefix(Session.referenceSeconds)) : nil }
+    }
+
     /// Blocks until the end, and calls `onSample` every second.
     func run(onSample: (Sample) -> Void) -> Report {
         let activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiated, .idleSystemSleepDisabled], reason: "Stability test")
         defer { ProcessInfo.processInfo.endActivity(activity) }
 
-        let sensors = Sensors(options.target == .gpu ? Sensors.gpu : Sensors.cpu)
-        let test = StressTest()
-        let clock = ContinuousClock(), start = clock.now, processorStart = processorSeconds()
-        if let memory {
-            test.startMemory(memory, threads: threads, injectError: options.injectError)
-        } else if let gpu {
-            test.startGPU(gpu, injectError: options.injectError)
-        } else {
-            test.startCPU(threads: threads, injectError: options.injectError)
+        let prefixes = switch options.target {
+        case .gpu: Sensors.gpu
+        case .power: Sensors.cpu + Sensors.gpu
+        case .cpu, .memory: Sensors.cpu
         }
+        let sensors = Sensors(prefixes)
+        let clock = ContinuousClock(), start = clock.now, processorStart = processorSeconds()
+        let processor = options.target == .cpu || options.target == .power ? Part() : nil
+        let graphics = gpu.map { _ in Part() }
+        let memoryPart = memory.map { _ in Part() }
+        if let memory, let memoryPart {
+            memoryPart.test.startMemory(memory, threads: threads, injectError: options.injectError)
+        }
+        // With both under load, the injected error goes to the processor only: one error, not two.
+        processor?.test.startCPU(threads: threads, injectError: options.injectError)
+        if let gpu, let graphics { graphics.test.startGPU(gpu, injectError: options.injectError && processor == nil) }
+        let parts = [processor, graphics, memoryPart].compactMap { $0 }
+        func errors() -> Int { parts.reduce(0) { $0 + $1.test.errorCount } }
 
-        var speeds: [Double] = [], samples: [Sample] = []
+        var samples: [Sample] = []
         let started = Date()
         var hottest: Double?
-        var last = (time: start, checked: 0)
+        var lastTime = start
         for second in 1...options.seconds {
             // Short naps, so that a stop request is obeyed at once.
             while clock.now < start + .seconds(second), !stopRequested.load(ordering: .relaxed) {
@@ -79,44 +101,61 @@ final class Session: Sendable {
             }
             if stopRequested.load(ordering: .relaxed) { break }
 
-            let now = clock.now, checked = test.checked
-            speeds.append(Double(checked - last.checked) / ((now - last.time) / .seconds(1)))
-            last = (now, checked)
+            let now = clock.now
+            for part in parts {
+                let checked = part.test.checked
+                part.rates.append(Double(checked - part.lastChecked) / ((now - lastTime) / .seconds(1)))
+                part.lastChecked = checked
+            }
+            lastTime = now
             let celsius = sensors.hottest
             hottest = [hottest, celsius].compactMap { $0 }.max()
-            let speed = speeds.count > Self.referenceSeconds ? speeds.last! / average(speeds.prefix(Self.referenceSeconds)) : nil
-            let sample = Sample(second: second, celsius: celsius, speed: speed, errors: test.errorCount)
+            // Both parts count equally, whatever their units.
+            let speeds = parts.compactMap(\.speed)
+            let sample = Sample(second: second, celsius: celsius, speed: speeds.count == parts.count ? average(speeds[...]) : nil, errors: errors())
             samples.append(sample)
             onSample(sample)
         }
-        test.stop()
+        parts.forEach { $0.test.stop() }
         let share = (processorSeconds() - processorStart) / ((clock.now - start) / .seconds(1) * Double(threads))
-        return report(test, speeds: speeds, samples: samples, started: started, hottest: hottest, processorShare: share)
-    }
 
-    private func report(_ test: StressTest, speeds: [Double], samples: [Sample], started: Date, hottest: Double?, processorShare: Double) -> Report {
-        let errors = test.errorCount
-        let completed = speeds.count == options.seconds
+        let english = Locale(identifier: "en_US")
+        let completed = samples.count == options.seconds
         var details: [String] = []
-        if !completed { details.append("Stopped after \(speeds.count)s of \(options.seconds)s.") }
-        if let memory {
-            details.append("Memory read back: \(gigabytes(test.checked)), \(test.checked / memory.bytes) times over. Wrong values: \(errors)")
+        if !completed { details.append("Stopped after \(samples.count)s of \(options.seconds)s.") }
+        if let memory, let memoryPart {
+            let test = memoryPart.test
+            details.append("Memory read back: \(gigabytes(test.checked)), \(test.checked / memory.bytes) times over. Wrong values: \(test.errorCount)")
             if let bits = memory.firstWrongBits { details.append("Wrong bits in the first one: 0x\(String(bits, radix: 16))") }
-        } else {
-            details.append("Calculations checked: \(test.checked.formatted(.number.locale(Locale(identifier: "en_US")))), wrong: \(errors)")
+        }
+        let both = processor != nil && graphics != nil
+        for (part, name) in [(processor, "Processor calculations"), (graphics, "Graphics results")] {
+            guard let test = part?.test else { continue }
+            details.append("\(both ? name : "Calculations") checked: \(test.checked.formatted(.number.locale(english))), wrong: \(test.errorCount)")
         }
         if let failure = gpu?.failure { details.append("macOS reported: \(failure)") }
-        details.append("Hottest \(gpu == nil ? "core" : "graphics sensor"): \(celsius(hottest))")
+        let sensorName = switch options.target {
+        case .gpu: "graphics sensor"
+        case .power: "sensor"
+        case .cpu, .memory: "core"
+        }
+        details.append("Hottest \(sensorName): \(celsius(hottest))")
         let reference = Self.referenceSeconds
-        if speeds.count >= reference * 2 {
-            let end = average(speeds.suffix(reference)) / average(speeds.prefix(reference))
-            details.append("Speed at the end: \(percent(end)) of the first \(reference) seconds")
+        if samples.count >= reference * 2 {
+            let ends = parts.map { average($0.rates.suffix(reference)) / average($0.rates.prefix(reference)) }
+            details.append("Speed at the end: \(percent(average(ends[...]))) of the first \(reference) seconds"
+                + (both ? " (processor \(percent(ends[0])), graphics \(percent(ends[1])))" : ""))
         }
-        if gpu == nil && processorShare < 0.9 {
-            details.append("Note: other apps were busy, this test only got \(percent(processorShare)) of the processor. Ignore the speed.")
+        if processor != nil || memory != nil, share < 0.9 {
+            details.append("Note: other apps were busy, this test only got \(percent(share)) of the processor. Ignore the speed.")
         }
-        return Report(options: options, subject: subject, started: started, samples: samples, errors: errors, details: details,
-                      hottestName: gpu == nil ? "processor core" : "graphics")
+        let hottestName = switch options.target {
+        case .gpu: "graphics"
+        case .power: "processor or graphics"
+        case .cpu, .memory: "processor core"
+        }
+        return Report(options: options, subject: subject, started: started, samples: samples, errors: errors(), details: details,
+                      hottestName: hottestName)
     }
 }
 

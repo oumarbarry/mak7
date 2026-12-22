@@ -1,5 +1,5 @@
 struct Options: Equatable {
-    enum Target: String { case cpu, memory, gpu }
+    enum Target: String { case cpu, memory, gpu, power }
 
     static let version = "0.1"
 
@@ -8,12 +8,13 @@ struct Options: Equatable {
     var injectError = false
 
     static let usage = """
-        Usage: mak7 [cpu|memory|gpu] [duration] [--inject-error]
+        Usage: mak7 [cpu|memory|gpu|power] [duration] [--inject-error]
                mak7 skill [install|remove]
 
           cpu             Check calculations on every core (default)
           memory          Fill free memory with known values and read them back
           gpu             Check calculations on the graphics chip
+          power           Processor and graphics chip together: the most heat and power
           duration        90, 90s, 10m or 1h (default: 60s)
           --inject-error  Corrupt one bit on purpose, to see an error being caught
           --help          Show this text

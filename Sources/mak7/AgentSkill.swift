@@ -58,7 +58,7 @@ enum AgentSkill {
         """
         ---
         name: mak7
-        description: Run a stress or stability test on this Mac with Mak 7, for the processor, memory or graphics chip. Use when someone asks to stress test their Mac, see how it handles load or heat, check whether it slows down, or find out if its hardware is faulty.
+        description: Run a stress or stability test on this Mac with Mak 7, for the processor, memory, graphics chip, or processor and graphics together. Use when someone asks to stress test their Mac, see how it handles load or heat, check whether it slows down, or find out if its hardware is faulty.
         ---
         \(marker)
 
@@ -86,13 +86,14 @@ enum AgentSkill {
             \(mak7) cpu 60 | grep -v errors
             \(mak7) memory 60 | grep -v errors
             \(mak7) gpu 60 | grep -v errors
+            \(mak7) power 60 | grep -v errors
             ```
 
             - `grep -v errors` hides the line printed every second. The first line says what is tested.
             - Duration: any number of seconds, or 10m, 1h. Do what the person asks. If they gave none, use 60 for a first look and 10m for a real answer. Below 10 seconds there is no speed result.
             - For anything above 90 seconds, run it in the background with its output in a file, then read the file. Follow the progress there.
             - One test at a time. Two at once spoil each other's results.
-            - If they did not say which part, run cpu, then memory, then gpu.
+            - If they did not say which part, run cpu, then memory, then gpu. Add power, the processor and graphics chip together, when they ask about heat, power, the charger or the battery, or for the hardest test.
             - Before starting, say how long it will take, and that the Mac will get hot and may feel slow.
             - To stop early, send the process an interrupt (kill -INT).
 

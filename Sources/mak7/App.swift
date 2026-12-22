@@ -51,6 +51,7 @@ extension Options.Target {
         case .cpu: "Processor"
         case .memory: "Memory"
         case .gpu: "Graphics"
+        case .power: "Power"
         }
     }
 
@@ -59,6 +60,7 @@ extension Options.Target {
         case .cpu: "Every core repeats a calculation whose exact result is known."
         case .memory: "Free memory is filled with known values, then read back. Close your apps to test more of it."
         case .gpu: "The graphics chip repeats calculations the processor has already done. The screen may feel slow."
+        case .power: "The processor and the graphics chip both run their test at once: the most heat and power this Mac can draw. The screen may feel slow."
         }
     }
 }
@@ -140,7 +142,7 @@ struct ContentView: View {
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Picker("Test", selection: $model.target) {
-                    ForEach([Options.Target.cpu, .memory, .gpu], id: \.self) { Text($0.title) }
+                    ForEach([Options.Target.cpu, .memory, .gpu, .power], id: \.self) { Text($0.title) }
                 }
                 .pickerStyle(.segmented)
                 .disabled(model.isBusy)
