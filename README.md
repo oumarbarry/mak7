@@ -56,3 +56,7 @@ swift test -c release -Xswiftc -enable-testing
 ## The icon
 
 It is a stress test too: a 7 cut from clear plastic, held at the foot and pushed down on its free end, seen through polarised light. The colours show where it strains. `icon/icon.swift` solves it and draws it.
+
+## Licence
+
+MIT. See `LICENSE`.
