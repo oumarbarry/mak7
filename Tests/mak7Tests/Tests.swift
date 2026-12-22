@@ -146,11 +146,18 @@ import Testing
 @Test func reportCountsWrongResultsMinuteByMinute() throws {
     let options = try #require(Options(["cpu", "3m"]))
     let samples = (1...130).map { Sample(second: $0, celsius: 90, speed: $0 > 5 ? 0.9 : nil, errors: $0 >= 70 ? 1 : 0) }
-    let report = Report(options: options, subject: "11 cores", started: .now, samples: samples, details: [], hottestName: "processor core")
+    let report = Report(options: options, subject: "11 cores", started: .now, samples: samples, errors: 2, details: [], hottestName: "processor core")
     #expect(!report.passed && !report.completed)
-    #expect(report.text.contains("FAIL: this Mac returned wrong results.\n1 result did not match"))
+    #expect(report.text.contains("FAIL: this Mac returned wrong results.\n2 results did not match"))
     #expect(report.text.contains("Ran for   2:10 of 3:00"))
     let rows = report.text.split(separator: "\n").drop { !$0.hasPrefix("Minute   Hottest") }.dropFirst().map { $0.split(separator: " ") }
     #expect(rows.map { $0.first! } == ["1", "2", "3"])
-    #expect(rows.map { $0.last! } == ["0", "1", "0"])
+    #expect(rows.map { $0.last! } == ["0", "1", "1"])
+}
+
+@Test func anErrorAfterTheLastSampleStillFails() throws {
+    let report = Report(options: try #require(Options(["cpu", "1h"])), subject: "11 cores", started: .now, samples: [],
+                        errors: 1, details: [], hottestName: "processor core")
+    #expect(!report.passed)
+    #expect(report.verdict.hasPrefix("FAIL"))
 }

@@ -115,7 +115,7 @@ final class Session: Sendable {
         if gpu == nil && processorShare < 0.9 {
             details.append("Note: other apps were busy, this test only got \(percent(processorShare)) of the processor. Ignore the speed.")
         }
-        return Report(options: options, subject: subject, started: started, samples: samples, details: details,
+        return Report(options: options, subject: subject, started: started, samples: samples, errors: errors, details: details,
                       hottestName: gpu == nil ? "processor core" : "graphics")
     }
 }

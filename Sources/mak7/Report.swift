@@ -18,8 +18,8 @@ struct Report: Sendable {
 }
 
 extension Report {
-    init(options: Options, subject: String, started: Date, samples: [Sample], details: [String], hottestName: String) {
-        let errors = samples.last?.errors ?? 0
+    /// `errors` is the final count: it can be higher than the last sample's.
+    init(options: Options, subject: String, started: Date, samples: [Sample], errors: Int, details: [String], hottestName: String) {
         passed = errors == 0
         completed = samples.count == options.seconds
         self.details = details
@@ -55,8 +55,10 @@ extension Report {
                 let hottest = minute.compactMap(\.celsius).max()
                 let speeds = minute.compactMap(\.speed)
                 let speed = speeds.isEmpty ? "–" : percent(speeds.reduce(0, +) / Double(speeds.count))
-                let wrong = minute.last!.errors - before
-                before = minute.last!.errors
+                // The last row also takes errors found after the last sample, so the total matches.
+                let count = start + 60 >= samples.count ? errors : minute.last!.errors
+                let wrong = count - before
+                before = count
                 lines.append([String(start / 60 + 1), hottest.map { String(format: "%.0f°C", $0) } ?? "–", speed, String(wrong)]
                     .enumerated().map { $1.leftPadding([6, 7, 5, 13][$0]) }.joined(separator: "   "))
             }
