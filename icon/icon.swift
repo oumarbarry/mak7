@@ -1,10 +1,10 @@
-// Draws the Mac 7 icon: a 7 cut from clear plastic, pushed down on its free end,
+// Draws the Mak 7 icon: a 7 cut from clear plastic, pushed down on its free end,
 // seen between two crossed polarising filters.
 //
 // Engineers test shapes this way: the colours show where the material is strained.
 // Nothing is painted by hand. The strain is solved, then turned into light.
 //
-// Run:  swiftc -O icon/icon.swift -o build/icon && build/icon icon/Mac7.icns
+// Run:  swiftc -O icon/icon.swift -o build/icon && build/icon icon/Mak7.icns
 import AppKit
 import SwiftUI
 
@@ -213,7 +213,7 @@ func icon(_ pixels: Int) -> Data {
 }
 
 let output = URL(fileURLWithPath: CommandLine.arguments[1])
-let set = FileManager.default.temporaryDirectory.appending(path: "Mac7-\(UUID().uuidString).iconset")
+let set = FileManager.default.temporaryDirectory.appending(path: "Mak7-\(UUID().uuidString).iconset")
 try FileManager.default.createDirectory(at: set, withIntermediateDirectories: true)
 for points in [16, 32, 128, 256, 512] {
     try icon(points).write(to: set.appending(path: "icon_\(points)x\(points).png"))

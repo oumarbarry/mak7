@@ -6,8 +6,8 @@ struct Options: Equatable {
     var injectError = false
 
     static let usage = """
-        Usage: mac7 [cpu|memory|gpu] [duration] [--inject-error]
-               mac7 skill [install|remove]
+        Usage: mak7 [cpu|memory|gpu] [duration] [--inject-error]
+               mak7 skill [install|remove]
 
           cpu             Check calculations on every core (default)
           memory          Fill free memory with known values and read them back
@@ -16,7 +16,7 @@ struct Options: Equatable {
           --inject-error  Corrupt one bit on purpose, to see an error being caught
           --help          Show this text
 
-          skill           Print the guide that tells AI assistants how to use Mac 7
+          skill           Print the guide that tells AI assistants how to use Mak 7
           skill install   Let your AI assistants run the tests when you ask
           skill remove    Undo that
 

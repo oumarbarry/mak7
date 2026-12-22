@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import mac7
+@testable import mak7
 
 @Test func rightCalculationMatches() {
     #expect(Kernel.run() == Kernel.expected)
@@ -116,12 +116,12 @@ import Testing
     defer { try? FileManager.default.removeItem(at: home) }
     if usesClaude { try FileManager.default.createDirectory(at: home.appending(path: ".claude"), withIntermediateDirectories: true) }
 
-    let files = try AgentSkill.install(in: home, program: "/Apps/Oumar's/Mac 7.app/mac7")
+    let files = try AgentSkill.install(in: home, program: "/Apps/Oumar's/Mak 7.app/mak7")
     #expect(files.count == (usesClaude ? 2 : 1))
     for file in files {
         let text = try String(contentsOfFile: file, encoding: .utf8)
-        #expect(text.hasPrefix("---\nname: mac7\n"))
-        #expect(text.contains("'/Apps/Oumar'\\''s/Mac 7.app/mac7' skill"))
+        #expect(text.hasPrefix("---\nname: mak7\n"))
+        #expect(text.contains("'/Apps/Oumar'\\''s/Mak 7.app/mak7' skill"))
     }
     try AgentSkill.install(in: home, program: "/new/place")
     #expect(try String(contentsOfFile: files[0], encoding: .utf8).contains("'/new/place' skill"))
@@ -134,7 +134,7 @@ import Testing
 @Test func someoneElsesSkillIsLeftAlone() throws {
     let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: home) }
-    let file = home.appending(path: ".claude/skills/mac7/SKILL.md")
+    let file = home.appending(path: ".claude/skills/mak7/SKILL.md")
     try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
     try "mine".write(to: file, atomically: true, encoding: .utf8)
     #expect(throws: AgentSkill.NotOurs.self) { try AgentSkill.install(in: home) }

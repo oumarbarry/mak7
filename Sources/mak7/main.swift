@@ -29,9 +29,9 @@ func fail(_ message: String) -> Never {
 }
 
 let arguments = Array(CommandLine.arguments.dropFirst())
-// One program, two faces: opened as "Mac 7.app" it shows a window.
+// One program, two faces: opened as "Mak 7.app" it shows a window.
 if arguments.isEmpty && Bundle.main.bundlePath.hasSuffix(".app") {
-    Mac7App.main()
+    Mak7App.main()
     exit(0)
 }
 if arguments.contains("--help") {

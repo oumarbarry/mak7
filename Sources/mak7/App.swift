@@ -1,21 +1,21 @@
 import Charts
 import SwiftUI
 
-struct Mac7App: App {
+struct Mak7App: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
-        Window("Mac 7", id: "main") { ContentView(assistants: delegate.assistants) }
+        Window("Mak 7", id: "main") { ContentView(assistants: delegate.assistants) }
             .defaultSize(width: 760, height: 620)
             .commands {
                 CommandGroup(after: .appSettings) {
-                    Button(delegate.assistants.isInstalled ? "Stop AI Assistants from Using Mac 7" : "Let AI Assistants Use Mac 7…") { delegate.assistants.toggle() }
+                    Button(delegate.assistants.isInstalled ? "Stop AI Assistants from Using Mak 7" : "Let AI Assistants Use Mak 7…") { delegate.assistants.toggle() }
                 }
             }
     }
 }
 
-/// Whether AI assistants know how to use Mac 7, and the message after a change.
+/// Whether AI assistants know how to use Mak 7, and the message after a change.
 @MainActor @Observable
 final class AssistantLink {
     private(set) var isInstalled = AgentSkill.isInstalled()
@@ -28,7 +28,7 @@ final class AssistantLink {
         do {
             if isInstalled {
                 try AgentSkill.remove()
-                message = "They can no longer run Mac 7."
+                message = "They can no longer run Mak 7."
             } else {
                 try AgentSkill.install()
                 message = "In a new conversation with Claude Code, or another assistant that can run commands on this Mac, ask for example: “Stress test my Mac for 10 minutes and tell me how it copes.”"

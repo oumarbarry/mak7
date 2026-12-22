@@ -2,25 +2,25 @@ import Foundation
 
 /// Lets AI assistants run the tests when someone asks for one in plain words.
 ///
-/// The installed file is only a pointer to `mac7 skill`, which prints the real
+/// The installed file is only a pointer to `mak7 skill`, which prints the real
 /// guide. So the guide always matches the installed version.
 enum AgentSkill {
     struct NotOurs: LocalizedError {
         let path: String
-        var errorDescription: String? { "Another skill already exists at \(path). Mac 7 left it alone." }
+        var errorDescription: String? { "Another skill already exists at \(path). Mak 7 left it alone." }
     }
 
     static let home = FileManager.default.homeDirectoryForCurrentUser
     static var program: String { Bundle.main.executablePath ?? CommandLine.arguments[0] }
 
-    private static let marker = "<!-- Installed by Mac 7. Remove it with \"mac7 skill remove\". -->"
+    private static let marker = "<!-- Installed by Mak 7. Remove it with \"mak7 skill remove\". -->"
 
     /// `.agents` is the folder many assistants share. Claude only reads its own.
     private static func folders(_ home: URL) -> [URL] {
         var parents = [home.appending(path: ".agents")]
         let claude = home.appending(path: ".claude")
         if FileManager.default.fileExists(atPath: claude.path) { parents.append(claude) }
-        return parents.map { $0.appending(path: "skills/mac7") }
+        return parents.map { $0.appending(path: "skills/mak7") }
     }
 
     private static func isOurs(_ folder: URL) -> Bool {
@@ -57,8 +57,8 @@ enum AgentSkill {
     private static func stub(_ program: String) -> String {
         """
         ---
-        name: mac7
-        description: Run a stress or stability test on this Mac with Mac 7, for the processor, memory or graphics chip. Use when someone asks to stress test their Mac, see how it handles load or heat, check whether it slows down, or find out if its hardware is faulty.
+        name: mak7
+        description: Run a stress or stability test on this Mac with Mak 7, for the processor, memory or graphics chip. Use when someone asks to stress test their Mac, see how it handles load or heat, check whether it slows down, or find out if its hardware is faulty.
         ---
         \(marker)
 
@@ -68,24 +68,24 @@ enum AgentSkill {
         \(quoted(program)) skill
         ```
 
-        If the file is missing, the app was moved: ask the person to open Mac 7 once, which updates this path.
+        If the file is missing, the app was moved: ask the person to open Mak 7 once, which updates this path.
 
         """
     }
 
     static func guide(program: String = program) -> String {
-        let mac7 = quoted(program)
+        let mak7 = quoted(program)
         return """
-            # Mac 7
+            # Mak 7
 
             Loads one part of this Mac with work whose exact result is known, and counts wrong results.
 
             ## Run a test
 
             ```bash
-            \(mac7) cpu 60 | grep -v errors
-            \(mac7) memory 60 | grep -v errors
-            \(mac7) gpu 60 | grep -v errors
+            \(mak7) cpu 60 | grep -v errors
+            \(mak7) memory 60 | grep -v errors
+            \(mak7) gpu 60 | grep -v errors
             ```
 
             - `grep -v errors` hides the line printed every second. The first line says what is tested.
